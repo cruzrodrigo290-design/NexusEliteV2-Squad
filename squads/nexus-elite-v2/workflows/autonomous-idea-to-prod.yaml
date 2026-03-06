@@ -1,0 +1,219 @@
+name: autonomous-idea-to-prod
+version: 2.0.0
+description: >
+  Fluxo completamente autonomo da ideia crua ao sistema em producao.
+  Interrupcao humana exclusivamente para injecao de credenciais MCP.
+  Baseado em Agentic Agile Development — Story-Driven Development.
+
+trigger:
+  command: "*create-epic"
+  input: "Nexus Elite V2 — Sistema Autonomo de Vendas e Acompanhamento Fitness"
+
+phases:
+
+  # ─────────────────────────────────────────────────
+  # FASE 1: DISCOVERY
+  # ─────────────────────────────────────────────────
+  - id: phase-discovery
+    name: Descoberta e Viabilizacao
+    parallel: true
+    steps:
+
+      - id: create-prd
+        name: Criacao do PRD
+        agent: "@pm"
+        command: "*create-epic"
+        task: tasks/refine-idea.md
+        output: .aiox-core/data/prd-nexus-elite-v2.md
+        on_complete: next
+
+      - id: market-analysis
+        name: Analise de Mercado
+        agent: "@analyst"
+        task: tasks/market-analysis.md
+        output: .aiox-core/data/market-report.md
+        on_complete: next
+
+    on_phase_complete: phase-architecture
+
+  # ─────────────────────────────────────────────────
+  # FASE 2: ARCHITECTURE
+  # ─────────────────────────────────────────────────
+  - id: phase-architecture
+    name: Arquitetura e Modelagem de Dados
+    parallel: true
+    steps:
+
+      - id: architect-system
+        name: Arquitetura do Sistema
+        agent: "@architect"
+        commands:
+          - "*assess-complexity nexus-elite-v2"
+          - "*create-plan nexus-elite-v2-architecture"
+        task: tasks/architect-system.md
+        output: .aiox-core/data/architecture-plan.md
+        on_complete: next
+
+      - id: design-schema
+        name: Schema de Banco de Dados
+        agent: "@data-engineer"
+        task: tasks/design-data-schema.md
+        output: .aiox-core/data/db-schema.sql
+        on_complete: next
+
+    on_phase_complete: phase-planning
+
+  # ─────────────────────────────────────────────────
+  # FASE 3: PLANNING (Story-Driven Development)
+  # ─────────────────────────────────────────────────
+  - id: phase-planning
+    name: Fracionamento em Historias Hiper-Detalhadas
+    steps:
+
+      - id: draft-stories
+        name: Criacao das Historias
+        agent: "@sm"
+        command: "*draft nexus-elite-v2"
+        task: tasks/draft-stories.md
+        output_dir: docs/stories/
+        expected_files: 16
+        on_complete: validate-stories
+
+      - id: validate-stories
+        name: Validacao pelo Product Owner
+        agent: "@po"
+        command: "*validate-story-draft [all]"
+        task: tasks/validate-stories.md
+        loop_on_rejection:
+          corrector: "@sm"
+          validator: "@po"
+          max_iterations: 10
+        on_complete: phase-hitl-check
+
+  # ─────────────────────────────────────────────────
+  # HITL CHECKPOINT — Credenciais MCP
+  # ─────────────────────────────────────────────────
+  - id: phase-hitl-check
+    name: Verificacao de Credenciais Externas
+    type: hitl-gate
+    description: >
+      Sistema detecta necessidade de credenciais externas antes de iniciar
+      implementacao. Suspende estado e solicita injecao humana.
+    required_credentials:
+      - name: GEMINI_API_KEY
+        purpose: LLM do bot de vendas (Gemini 2.0 Flash)
+        provider: Google AI Studio — aistudio.google.com (gratuito)
+
+      - name: ZAPI_TOKEN
+        purpose: Canal WhatsApp Business
+        provider: z-api.io ou Evolution API
+
+      - name: SUPABASE_URL
+        purpose: Endpoint do banco de dados
+        provider: supabase.com (plano gratuito disponivel)
+
+      - name: SUPABASE_KEY
+        purpose: Chave de acesso ao Supabase
+        provider: supabase.com — Settings > API
+
+      - name: MP_ACCESS_TOKEN
+        purpose: Processamento de pagamentos
+        provider: Mercado Pago Developers
+
+    hitl_behavior:
+      suspend: true
+      capture_state: true
+      display_message: >
+        NEXUS ELITE V2 — Credenciais necessarias para prosseguir.
+        Por favor, injete as variaveis de ambiente listadas acima.
+        O sistema retomara automaticamente do ponto exato apos verificacao.
+      resume_on: all_credentials_verified
+      state_storage: .aiox-core/data/session-state.json
+
+    on_resume: phase-development
+
+  # ─────────────────────────────────────────────────
+  # FASE 4: DEVELOPMENT
+  # ─────────────────────────────────────────────────
+  - id: phase-development
+    name: Implementacao — Story by Story
+    agent: "@dev"
+    strategy: sequential-by-story
+    stories:
+      - STORY-001  # Bot Core — System Prompt
+      - STORY-002  # Bot — Coleta de Dados
+      - STORY-003  # Bot — Diagnostico com IA
+      - STORY-004  # Bot — Planos e Comprometimento
+      - STORY-005  # Bot — Fechamento e Pos-venda
+      - STORY-006  # Bot — Tratamento de Objecoes
+      - STORY-007  # Follow-up Automatico
+      - STORY-008  # Integracao Z-API/WhatsApp
+      - STORY-009  # Dashboard — Base e Auth
+      - STORY-010  # Dashboard — Visao Geral
+      - STORY-011  # Dashboard — Treino
+      - STORY-012  # Dashboard — Dieta
+      - STORY-013  # Dashboard — Suplementacao
+      - STORY-014  # Dashboard — Evolucao
+      - STORY-015  # Pagamentos
+      - STORY-016  # Painel Fernando (Admin)
+
+    per_story:
+      - step: implement
+        agent: "@dev"
+        command: "*execute-subtask STORY-ID"
+      - step: qa-review
+        agent: "@qa"
+        command: "*review STORY-ID"
+        static_analysis: coderabbit
+        on_rejection:
+          fix: "@dev via *apply-qa-fix STORY-ID"
+          recheck: "@qa via *review STORY-ID"
+          loop: until-approved
+
+    on_phase_complete: phase-deployment
+
+  # ─────────────────────────────────────────────────
+  # FASE 5: DEPLOYMENT
+  # ─────────────────────────────────────────────────
+  - id: phase-deployment
+    name: Deploy e Finalizacao
+    steps:
+
+      - id: push-to-remote
+        name: Push Atomico ao Repositorio
+        agent: "@devops"
+        command: "*push feat/nexus-elite-v2-initial-deploy"
+        restriction: only-devops-can-push
+        on_complete: close-stories
+
+      - id: close-stories
+        name: Encerramento das Historias
+        agent: "@po"
+        command: "*close-story [all]"
+        notification: sse → aiox-dashboard kanban
+        on_complete: generate-report
+
+      - id: generate-report
+        name: Geracao do Relatorio de Observabilidade
+        type: auto
+        source: .aiox-core/data/
+        includes:
+          - prd-nexus-elite-v2.md
+          - market-report.md
+          - architecture-plan.md
+          - session-state.json
+          - story-execution-logs/
+        output: .aiox-core/data/execution-report.md
+        on_complete: end-success
+
+  - id: end-success
+    name: Fluxo Concluido
+    type: end
+    status: success
+    deliverables:
+      - Bot de vendas WhatsApp operacional (24/7)
+      - Dashboard do aluno em producao
+      - Funil Meta Ads → WhatsApp → Fechamento ativo
+      - Follow-up automatico configurado
+      - Painel Fernando com gestao de alunos
+      - Relatorio completo de execucao

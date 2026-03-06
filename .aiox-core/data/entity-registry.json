@@ -1,0 +1,14 @@
+{
+  "project": "nexus-elite-v2",
+  "entities": {
+    "lead": { "table": "leads", "primary_key": "id", "tracked_vars": ["nome","idade","sexo","peso","altura","objetivo","ergogenicos","restricoes","etapa_funil"] },
+    "aluno": { "table": "alunos", "primary_key": "id", "linked_to": "lead" },
+    "protocolo": { "table": "protocolos", "primary_key": "id", "linked_to": "aluno" },
+    "evolucao": { "table": "evolucao", "primary_key": "id", "linked_to": "aluno" },
+    "pagamento": { "table": "pagamentos", "primary_key": "id", "linked_to": "aluno" },
+    "followup_queue": { "table": "followup_queue", "primary_key": "id", "linked_to": "lead" }
+  },
+  "funnel_flags": ["FL_001","FL_002","FL_003","FL_004","FL_005","FL_006","FL_007","FL_008","FL_009","FL_010"],
+  "agents_used": ["@pm","@analyst","@architect","@data-engineer","@sm","@po","@dev","@qa","@devops"],
+  "mcp_services": ["gemini-api","zapi-whatsapp","supabase","mercado-pago","meta-ads","vercel"]
+}

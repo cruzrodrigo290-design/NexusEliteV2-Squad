@@ -1,0 +1,79 @@
+name: sales-bot-flow
+description: Jornada completa do lead desde o anuncio ate o protocolo entregue
+
+trigger:
+  event: whatsapp_message_received
+  agent: "@dev (implementado em STORY-001 a STORY-008)"
+
+steps:
+  - id: s01-abertura
+    name: Abertura
+    action: Cumprimentar + coletar nome
+    sets_var: nome
+    sets_flag: FL_001
+    next: s02-coleta
+
+  - id: s02-coleta
+    name: Coleta de Perfil
+    action: Coletar idade, sexo, peso, altura em bloco
+    sets_vars: [idade, sexo, peso, altura]
+    sets_flag: FL_002
+    next: s03-objetivo
+
+  - id: s03-objetivo
+    name: Objetivo e Rotina
+    action: Coletar objetivo, dias_treino, horario, ergogenicos
+    sets_vars: [objetivo, dias_treino, horario, ergogenicos]
+    next: s04-restricoes
+
+  - id: s04-restricoes
+    name: Restricoes
+    condition: restricoes == null
+    action: Perguntar sobre lesoes/limitacoes
+    sets_var: restricoes
+    next: s05-diagnostico
+
+  - id: s05-diagnostico
+    name: Diagnostico com Prova Social
+    action: Gerar diagnostico personalizado + micro-case por perfil
+    sets_flag: FL_003
+    next: s06-ponte
+
+  - id: s06-ponte
+    name: Ponte Emocional
+    action: Frase de transicao — lead deve sentir que encontrou o que precisava
+    next: s07-planos
+
+  - id: s07-planos
+    name: Apresentacao dos Planos
+    action: Apresentar 3 planos com destaque ao adequado ao perfil
+    sets_flag: FL_004
+    next: s08-escolha
+
+  - id: s08-escolha
+    name: Escolha do Plano
+    sets_flag: FL_005
+    on_silence:
+      trigger: workflows/followup-auto.yaml
+      resume_at: s09-comprometimento
+    on_choice: s09-comprometimento
+
+  - id: s09-comprometimento
+    name: Comprometimento
+    action: Criar compromisso real antes do link
+    rule: NUNCA enviar link sem confirmacao positiva
+    sets_flag: FL_006
+    on_positive: s10-fechamento
+    on_hesitation: s06-ponte  # volta para reforcar
+
+  - id: s10-fechamento
+    name: Fechamento
+    action: Enviar link de pagamento + mensagem de boas-vindas
+    sets_flag: FL_007
+    trigger: workflows/pos-venda.yaml
+    next: end-converted
+
+  - id: end-converted
+    type: end
+    status: lead_convertido
+    next_system: pos-venda onboarding

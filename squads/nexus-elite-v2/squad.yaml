@@ -1,0 +1,201 @@
+name: nexus-elite-v2
+version: 2.0.0
+description: >
+  Sistema completo de vendas, automacao e acompanhamento para
+  Nexus Consultoria Elite V2 — consultoria fitness premium 100% digital.
+  Fluxo autonomo do anuncio ao protocolo entregue em 24h.
+author: Fernando
+language: pt-BR
+domain: business-sales-automation
+status: ready
+
+# Heranca de configuracao do nucleo AIOX
+config:
+  extends: extend          # anexa regras locais sem sobrescrever o nucleo
+  coding_standards: config/coding-standards.md
+  agent_rules: config/agent-rules.md
+  data_schema: config/data-schema.md
+
+# Agentes internos AIOX utilizados neste squad
+# Todos sao agentes nativos — nao customizados
+agents:
+  - id: pm
+    ref: "@pm"             # Bob — Gerente de Produto
+    role: Criar epico, PRD e roadmap da Nexus Elite V2
+    entry_command: "*create-epic"
+
+  - id: analyst
+    ref: "@analyst"        # Alex — Analista
+    role: Viabilidade de mercado fitness digital e analise competitiva
+
+  - id: architect
+    ref: "@architect"      # Aria — Arquiteta
+    role: Arquitetura do bot, dashboard e integracao WhatsApp/Gemini
+    commands: ["*assess-complexity", "*create-plan", "*map-codebase"]
+
+  - id: data-engineer
+    ref: "@data-engineer"  # Dara — Engenheira de Dados
+    role: Schema do Dashboard (Supabase), modelos de lead e funil
+
+  - id: sm
+    ref: "@sm"             # River — Scrum Master
+    role: Fracionamento do PRD em historias hiper-detalhadas
+    entry_command: "*draft"
+    output_dir: docs/stories/
+
+  - id: po
+    ref: "@po"             # Pax — Product Owner
+    role: Validacao de historias e fechamento de epicos
+    commands: ["*validate-story-draft", "*close-story"]
+
+  - id: dev
+    ref: "@dev"            # Dex — Desenvolvedor
+    role: Implementacao do bot Gemini, Dashboard React e integracoes
+    commands: ["*execute-subtask", "*apply-qa-fix", "*rollback"]
+
+  - id: qa
+    ref: "@qa"             # Quinn — QA
+    role: Revisao de codigo, testes e barreiras de qualidade
+    entry_command: "*review"
+    static_analysis: coderabbit
+
+  - id: devops
+    ref: "@devops"         # Gage — DevOps
+    role: Git, CI/CD, deploy Vercel e push exclusivo ao repositorio remoto
+    commands: ["*push", "*create-worktree", "*merge-worktree"]
+    exclusive_push: true   # unico agente com permissao de push remoto
+
+# Tarefas do squad (TASK-FORMAT-SPEC-V1)
+tasks:
+  - id: refine-idea
+    file: tasks/refine-idea.md
+    agent: pm
+    priority: critical
+    phase: discovery
+
+  - id: market-analysis
+    file: tasks/market-analysis.md
+    agent: analyst
+    priority: high
+    phase: discovery
+
+  - id: architect-system
+    file: tasks/architect-system.md
+    agent: architect
+    priority: high
+    phase: architecture
+
+  - id: design-data-schema
+    file: tasks/design-data-schema.md
+    agent: data-engineer
+    priority: high
+    phase: architecture
+
+  - id: draft-stories
+    file: tasks/draft-stories.md
+    agent: sm
+    priority: high
+    phase: planning
+
+  - id: validate-stories
+    file: tasks/validate-stories.md
+    agent: po
+    priority: high
+    phase: planning
+
+  - id: implement-bot
+    file: tasks/implement-bot.md
+    agent: dev
+    priority: critical
+    phase: development
+
+  - id: implement-dashboard
+    file: tasks/implement-dashboard.md
+    agent: dev
+    priority: high
+    phase: development
+
+  - id: implement-integrations
+    file: tasks/implement-integrations.md
+    agent: dev
+    priority: high
+    phase: development
+
+  - id: qa-review
+    file: tasks/qa-review.md
+    agent: qa
+    priority: critical
+    phase: quality
+
+  - id: deploy
+    file: tasks/deploy.md
+    agent: devops
+    priority: critical
+    phase: deployment
+
+# Workflows
+workflows:
+  - id: autonomous-idea-to-prod
+    file: workflows/autonomous-idea-to-prod.yaml
+    description: Fluxo completo do conceito ao deploy em producao
+
+  - id: sales-bot-flow
+    file: workflows/sales-bot-flow.yaml
+    description: Jornada do lead do anuncio ao protocolo entregue
+
+  - id: hitl-credentials
+    file: workflows/hitl-credentials.yaml
+    description: Interrupcao controlada para injecao de credenciais externas
+
+# Integrações MCP (Model Context Protocol)
+mcp:
+  required:
+    - name: gemini-api
+      purpose: LLM do bot de vendas
+      credential: GEMINI_API_KEY
+      hitl: true             # exige intervencao humana para injetar chave
+
+    - name: zapi-whatsapp
+      purpose: Canal WhatsApp Business
+      credential: ZAPI_TOKEN
+      hitl: true
+
+    - name: supabase
+      purpose: Banco de dados do Dashboard
+      credentials: [SUPABASE_URL, SUPABASE_KEY]
+      hitl: true
+
+    - name: mercado-pago
+      purpose: Processamento de pagamentos
+      credential: MP_ACCESS_TOKEN
+      hitl: true
+
+    - name: meta-ads
+      purpose: Trafego pago e rastreamento
+      credential: META_ADS_TOKEN
+      hitl: true
+
+  optional:
+    - name: stripe
+      purpose: Pagamento alternativo
+      credential: STRIPE_SECRET_KEY
+      hitl: true
+
+    - name: vercel
+      purpose: Deploy do dashboard
+      credential: VERCEL_TOKEN
+      hitl: true
+
+# Observabilidade
+observability:
+  dashboard: aiox-dashboard
+  events: sse
+  story_tracking: kanban
+  session_logs: .aiox-core/data/session-logs/
+
+# Metadados
+metadata:
+  entry_command: "*create-epic"
+  validate_command: "*validate-squad nexus-elite-v2 --strict"
+  node_min_version: "18.0.0"
+  node_recommended: "20"
